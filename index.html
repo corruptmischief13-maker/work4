@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Work" />
+  <title>Work Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0a0a;
+      color: #f0ede6;
+      font-family: 'DM Mono', 'Courier New', monospace;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    button { cursor: pointer; font-family: inherit; transition: opacity 0.2s; }
+    button:hover:not(:disabled) { opacity: 0.75; }
+    button:disabled { opacity: 0.3; cursor: default; }
+    textarea:focus { border-color: #e8c547 !important; outline: none; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+    #app { display: flex; flex-direction: column; min-height: 100dvh; }
+
+    /* Header */
+    .header {
+      border-bottom: 1px solid #1e1e1e;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-title-work { font-size: 11px; letter-spacing: 0.2em; color: #555; }
+    .header-title-tracker { font-size: 11px; letter-spacing: 0.2em; color: #e8c547; }
+    .header-date { margin-left: auto; font-size: 11px; color: #333; letter-spacing: 0.08em; }
+
+    /* Main */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 20px 40px;
+    }
+
+    /* Today chip */
+    .today-chip {
+      margin-bottom: 24px;
+      padding: 8px 20px;
+      background: #111;
+      border: 1px solid #1e1e1e;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .today-chip-label { font-size: 10px; color: #444; letter-spacing: 0.1em; }
+    .today-chip-value { font-size: 18px; color: #e8c547; }
+
+    /* Timer */
+    .timer {
+      font-size: clamp(52px, 14vw, 84px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.4s ease;
+    }
+
+    /* Status pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 32px;
+      transition: all 0.3s ease;
+    }
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      transition: all 0.3s;
+    }
+    .status-label { font-size: 11px; letter-spacing: 0.12em; }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-primary {
+      padding: 11px 22px;
+      background: #e8c547;
+      color: #0a0a0a;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+    .btn-secondary {
+      padding: 11px 22px;
+      background: #111;
+      color: #f0ede6;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+    .btn-ghost {
+      padding: 11px 22px;
+      background: #1e1e1e;
+      color: #555;
+      border: 1px solid #2a2a2a;
+      border-radius: 6px;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    /* Categories */
+    .categories {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .cat-btn {
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    /* Saved notice */
+    .saved-notice {
+      padding: 8px 18px;
+      background: rgba(232,197,71,0.07);
+      border: 1px solid rgba(232,197,71,0.2);
+      border-radius: 6px;
+      font-size: 11px;
+      color: #e8c547;
+      letter-spacing: 0.05em;
+      margin-bottom: 28px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Week section */
+    .week-section { width: 100%; max-width: 480px; }
+    .week-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .week-nav-btn {
+      background: transparent;
+      border: 1px solid #1e1e1e;
+      border-radius: 4px;
+      color: #444;
+      font-size: 16px;
+      padding: 2px 10px;
+      line-height: 1.5;
+    }
+    .week-label { font-size: 11px; color: #555; letter-spacing: 0.1em; }
+
+    .day-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      margin-bottom: 4px;
+    }
+    .day-name { font-size: 11px; width: 20px; text-align: center; letter-spacing: 0.05em; }
+    .day-date { font-size: 10px; width: 28px; }
+    .bar-track {
+      flex: 1;
+      height: 4px;
+      background: #1a1a1a;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+    .day-dur { font-size: 12px; width: 52px; text-align: right; }
+
+    /* Totals */
+    .totals {
+      border-top: 1px solid #1e1e1e;
+      padding-top: 16px;
+      display: flex;
+      margin-top: 4px;
+    }
+    .total-box { flex: 1; text-align: center; }
+    .total-label { font-size: 10px; color: #444; letter-spacing: 0.12em; margin-bottom: 6px; }
+    .total-value { font-size: 22px; }
+    .total-divider { width: 1px; background: #1e1e1e; margin: 0 4px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <span class="header-title-work">WORK</span>
+    <span class="header-title-tracker">TRACKER</span>
+    <span class="header-date" id="headerDate"></span>
+  </div>
+  <div class="main">
+    <div class="today-chip" id="todayChip" style="display:none">
+      <span class="today-chip-label">TODAY</span>
+      <span class="today-chip-value" id="todayChipValue"></span>
+    </div>
+
+    <div class="timer" id="timer">00:00:00</div>
+
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot" id="statusDot"></div>
+      <span class="status-label" id="statusLabel">待機中</span>
+    </div>
+
+    <div class="categories" id="categoryBtns" style="display:none"></div>
+
+    <div class="controls" id="controls"></div>
+
+    <div class="saved-notice" id="savedNotice" style="display:none">✓ 記録しました</div>
+
+    <div class="week-section">
+      <div class="week-nav">
+        <button class="week-nav-btn" id="prevWeek">‹</button>
+        <span class="week-label" id="weekLabel"></span>
+        <button class="week-nav-btn" id="nextWeek">›</button>
+      </div>
+      <div id="dayRows"></div>
+      <div class="totals">
+        <div class="total-box">
+          <div class="total-label">今週</div>
+          <div class="total-value" id="weekTotal" style="color:#f0ede6">—</div>
+        </div>
+        <div class="total-divider"></div>
+        <div class="total-box">
+          <div class="total-label" id="monthLabel"></div>
+          <div class="total-value" id="monthTotal" style="color:#e8c547">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = ["開発", "ミーティング", "調査", "資料作成", "その他"];
+  const DAYS_JA = ["日","月","火","水","木","金","土"];
+
+  let allSessions = JSON.parse(localStorage.getItem("worklog:all") || "[]");
+  let isRunning = false;
+  let elapsed = 0;
+  let startTime = null;
+  let timerInterval = null;
+  let selectedCategory = CATEGORIES[0];
+  let weekOffset = 0;
+  let savedTimeout = null;
+
+  function fmt(s) {
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+    return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
+  }
+  function dur(s) {
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60);
+    if(h>0) return `${h}h${m>0?m+"m":""}`;
+    return `${m}m`;
+  }
+  function toDateStr(d) { return d.toISOString().slice(0,10); }
+  function getWeekStart(date, offset) {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = day===0 ? -6 : 1-day;
+    d.setDate(d.getDate()+diff+(offset*7));
+    d.setHours(0,0,0,0);
+    return d;
+  }
+  function getWeekDays(ws) {
+    return Array.from({length:7},(_,i)=>{ const d=new Date(ws); d.setDate(d.getDate()+i); return d; });
+  }
+
+  // Init header date
+  const now = new Date();
+  document.getElementById("headerDate").textContent =
+    now.toLocaleDateString("ja-JP",{month:"2-digit",day:"2-digit",weekday:"short"});
+  document.getElementById("monthLabel").textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月`;
+
+  // Category buttons
+  const catContainer = document.getElementById("categoryBtns");
+  CATEGORIES.forEach(cat => {
+    const b = document.createElement("button");
+    b.className = "cat-btn";
+    b.textContent = cat;
+    b.onclick = () => { selectedCategory = cat; renderCats(); };
+    catContainer.appendChild(b);
+  });
+
+  function renderCats() {
+    Array.from(catContainer.children).forEach((b, i) => {
+      const active = CATEGORIES[i] === selectedCategory;
+      b.style.border = `1px solid ${active ? "#e8c547" : "#2a2a2a"}`;
+      b.style.background = active ? "rgba(232,197,71,0.1)" : "transparent";
+      b.style.color = active ? "#e8c547" : "#444";
+    });
+  }
+  renderCats();
+
+  function renderControls() {
+    const c = document.getElementById("controls");
+    c.innerHTML = "";
+    if (!isRunning && elapsed === 0) {
+      const b = document.createElement("button");
+      b.className = "btn-primary"; b.textContent = "▶ 開始";
+      b.onclick = startTimer; c.appendChild(b);
+    } else if (isRunning) {
+      const b = document.createElement("button");
+      b.className = "btn-secondary"; b.textContent = "■ 停止";
+      b.onclick = stopTimer; c.appendChild(b);
+    } else {
+      const r = document.createElement("button");
+      r.className = "btn-ghost"; r.textContent = "▶ 再開";
+      r.onclick = startTimer; c.appendChild(r);
+      const s = document.createElement("button");
+      s.className = "btn-primary"; s.textContent = "✓ 記録";
+      s.onclick = saveSession; c.appendChild(s);
+      const x = document.createElement("button");
+      x.className = "btn-ghost"; x.textContent = "✕";
+      x.onclick = () => { elapsed=0; renderUI(); }; c.appendChild(x);
+    }
+  }
+
+  function renderStatus() {
+    const pill = document.getElementById("statusPill");
+    const dot = document.getElementById("statusDot");
+    const label = document.getElementById("statusLabel");
+    if (isRunning) {
+      pill.style.background = "rgba(232,197,71,0.1)";
+      pill.style.border = "1px solid #e8c547";
+      dot.style.background = "#e8c547";
+      dot.style.boxShadow = "0 0 8px #e8c547";
+      dot.style.animation = "pulse 1.5s infinite";
+      label.style.color = "#e8c547";
+      label.textContent = "計測中";
+    } else if (elapsed > 0) {
+      pill.style.background = "#111";
+      pill.style.border = "1px solid #2a2a2a";
+      dot.style.background = "#555";
+      dot.style.boxShadow = "none";
+      dot.style.animation = "none";
+      label.style.color = "#444";
+      label.textContent = "停止中";
+    } else {
+      pill.style.background = "#111";
+      pill.style.border = "1px solid #2a2a2a";
+      dot.style.background = "#333";
+      dot.style.boxShadow = "none";
+      dot.style.animation = "none";
+      label.style.color = "#444";
+      label.textContent = "待機中";
+    }
+  }
+
+  function renderWeek() {
+    const ws = getWeekStart(new Date(), weekOffset);
+    const days = getWeekDays(ws);
+    const we = new Date(days[6]); we.setHours(23,59,59,999);
+    const today = toDateStr(new Date());
+
+    // Week label
+    document.getElementById("weekLabel").textContent =
+      `${days[0].getMonth()+1}/${days[0].getDate()} — ${days[6].getMonth()+1}/${days[6].getDate()}`;
+    document.getElementById("nextWeek").disabled = weekOffset >= 0;
+
+    // Day totals
+    const dayTotals = days.map(d => {
+      const key = toDateStr(d);
+      return allSessions.filter(s=>s.startTime.slice(0,10)===key).reduce((sum,s)=>sum+s.duration,0);
+    });
+    const maxDur = Math.max(...dayTotals, 1);
+
+    const container = document.getElementById("dayRows");
+    container.innerHTML = "";
+    days.forEach((d, i) => {
+      const key = toDateStr(d);
+      const isToday = key === today;
+      const isFuture = d > new Date() && !isToday;
+      const dd = dayTotals[i];
+      const pct = dd / maxDur * 100;
+
+      const row = document.createElement("div");
+      row.className = "day-row";
+      row.style.background = isToday ? "#131313" : "transparent";
+      row.style.border = `1px solid ${isToday ? "#1e1e1e" : "transparent"}`;
+
+      row.innerHTML = `
+        <span class="day-name" style="color:${isToday?"#e8c547":isFuture?"#222":"#444"}">${DAYS_JA[d.getDay()]}</span>
+        <span class="day-date" style="color:${isToday?"#666":"#2a2a2a"}">${d.getMonth()+1}/${d.getDate()}</span>
+        <div class="bar-track">
+          ${dd>0?`<div class="bar-fill" style="width:${pct}%;background:${isToday?"#e8c547":"#3a3a3a"}"></div>`:""}
+        </div>
+        <span class="day-dur" style="color:${dd>0?(isToday?"#e8c547":"#666"):"#2a2a2a"}">${dd>0?dur(dd):"—"}</span>
+      `;
+      container.appendChild(row);
+    });
+
+    // Week total
+    const weekSessions = allSessions.filter(s=>{
+      const d=new Date(s.startTime); return d>=ws&&d<=we;
+    });
+    const weekTotal = weekSessions.reduce((sum,s)=>sum+s.duration,0);
+    const el = document.getElementById("weekTotal");
+    el.textContent = weekTotal>0 ? dur(weekTotal) : "—";
+    el.style.color = weekTotal>0 ? "#f0ede6" : "#2a2a2a";
+
+    // Month total
+    const m = new Date().getMonth(), y = new Date().getFullYear();
+    const monthTotal = allSessions.filter(s=>{
+      const d=new Date(s.startTime); return d.getFullYear()===y&&d.getMonth()===m;
+    }).reduce((sum,s)=>sum+s.duration,0);
+    const mel = document.getElementById("monthTotal");
+    mel.textContent = monthTotal>0 ? dur(monthTotal) : "—";
+    mel.style.color = monthTotal>0 ? "#e8c547" : "#2a2a2a";
+  }
+
+  function renderTodayChip() {
+    const today = toDateStr(new Date());
+    const total = allSessions.filter(s=>s.startTime.slice(0,10)===today).reduce((sum,s)=>sum+s.duration,0);
+    const chip = document.getElementById("todayChip");
+    if (total > 0) {
+      chip.style.display = "flex";
+      document.getElementById("todayChipValue").textContent = dur(total);
+    } else {
+      chip.style.display = "none";
+    }
+  }
+
+  function renderUI() {
+    document.getElementById("timer").textContent = fmt(elapsed);
+    document.getElementById("timer").style.color = isRunning ? "#e8c547" : "#f0ede6";
+    document.getElementById("categoryBtns").style.display = (isRunning||elapsed>0) ? "flex" : "none";
+    renderStatus();
+    renderControls();
+    renderTodayChip();
+    renderWeek();
+  }
+
+  function startTimer() {
+    if (!startTime || elapsed === 0) startTime = new Date();
+    isRunning = true;
+    timerInterval = setInterval(() => {
+      elapsed++;
+      document.getElementById("timer").textContent = fmt(elapsed);
+    }, 1000);
+    renderUI();
+  }
+
+  function stopTimer() {
+    isRunning = false;
+    clearInterval(timerInterval);
+    renderUI();
+  }
+
+  function saveSession() {
+    const endTime = new Date();
+    const start = startTime || new Date(Date.now() - elapsed*1000);
+    const session = {
+      id: Date.now(), category: selectedCategory,
+      duration: elapsed,
+      startTime: start.toISOString(),
+      endTime: endTime.toISOString(),
+    };
+    allSessions = [session, ...allSessions];
+    localStorage.setItem("worklog:all", JSON.stringify(allSessions));
+    elapsed = 0; startTime = null;
+    isRunning = false; clearInterval(timerInterval);
+
+    const notice = document.getElementById("savedNotice");
+    notice.style.display = "block";
+    clearTimeout(savedTimeout);
+    savedTimeout = setTimeout(() => { notice.style.display = "none"; }, 3000);
+    renderUI();
+  }
+
+  document.getElementById("prevWeek").onclick = () => { weekOffset--; renderWeek(); };
+  document.getElementById("nextWeek").onclick = () => { if(weekOffset<0){weekOffset++;renderWeek();} };
+
+  renderUI();
+</script>
+</body>
+</html>
